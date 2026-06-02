@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora del Mecánico · Ecuador 3D</title>
+  <!-- Iconos Premium -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+  <!-- Estilos Separados -->
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div class="app" id="main-app">
+  
+  <!-- Encabezado -->
+  <header class="app-header">
+    <div class="icon-box"><i class="ti ti-tool"></i></div>
+    <div>
+      <h1 class="ttl">Calculadora del Mecánico</h1>
+      <p class="sub">Talleres Ecuador · Versión 3D Pro</p>
+    </div>
+  </header>
+
+  <!-- Pestañas de Navegación -->
+  <nav class="tabs" id="app-tabs">
+    <button class="tab active" data-tab="cotizar"><i class="ti ti-receipt"></i>Cotizar</button>
+    <button class="tab" data-tab="cliente"><i class="ti ti-user"></i>Cliente</button>
+    <button class="tab" data-tab="hora"><i class="ti ti-clock"></i>Valor/hora</button>
+    <button class="tab" data-tab="herramientas"><i class="ti ti-tools"></i>Herramientas</button>
+    <button class="tab" data-tab="historial"><i class="ti ti-history"></i>Historial</button>
+    <button class="tab" data-tab="mistrab"><i class="ti ti-list-check"></i>Mis Trabajos</button>
+  </nav>
+
+  <!-- PANELES DE LA APLICACIÓN -->
+  
+  <!-- PESTAÑA: COTIZAR -->
+  <div id="panel-cotizar" class="panel active">
+    <h2 class="section-lbl">Marca del Vehículo</h2>
+    <div class="marcas-container" id="marcas-selector">
+      <span class="marca-pill active" data-marca="Chevrolet">Chevrolet</span>
+      <span class="marca-pill" data-marca="Hyundai">Hyundai</span>
+      <span class="marca-pill" data-marca="Kia">Kia</span>
+      <span class="marca-pill" data-marca="Toyota">Toyota</span>
+      <span class="marca-pill" data-marca="Nissan">Nissan</span>
+      <span class="marca-pill" data-marca="Mazda">Mazda</span>
+      <span class="marca-pill" data-marca="Otra">Otra</span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <label class="field-lbl">Tipo de Trabajo</label>
+        <select id="tipo-trabajo">
+          <option value="">— Seleccionar Servicio —</option>
+          <optgroup label="Mantenimiento">
+            <option value="aceite">Cambio de aceite y filtros</option>
+            <option value="bujias">Cambio de bujías</option>
+          </optgroup>
+          <optgroup label="Frenos">
+            <option value="frenos_del">Frenos delanteros</option>
+            <option value="frenos_comp">Frenos completos (4 ruedas)</option>
+          </optgroup>
+          <optgroup label="Mis Trabajos Guardados" id="optgroup-custom"></optgroup>
+        </select>
+        <button class="btn btn-full" id="btn-ir-mistrab" style="font-size:11px;"><i class="ti ti-plus"></i> Crear/Editar Trabajos</button>
+      </div>
+      <div class="card">
+        <label class="field-lbl">Modelo / Placa</label>
+        <input type="text" id="vehiculo-modelo" placeholder="Ej: Aveo 2018 · PCX-1234"/>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <label class="field-lbl">Horas de Trabajo Estimadas</label>
+        <input type="number" id="horas" min="0.5" step="0.5" value="2"/>
+      </div>
+      <div class="card">
+        <label class="field-lbl">Fecha del Servicio</label>
+        <input type="date" id="fecha-servicio"/>
+      </div>
+    </div>
+
+    <h2 class="section-lbl">Repuestos y Materiales <span class="lbl-subnote">(Costo compra / Precio venta)</span></h2>
+    <div class="add-row">
+      <input type="text" id="rep-nombre" placeholder="Repuesto..."/>
+      <input type="number" id="rep-costo" placeholder="$ Costo"/>
+      <input type="number" id="rep-venta" placeholder="$ Venta"/>
+      <button class="btn primary" id="btn-add-repuesto"><i class="ti ti-plus"></i></button>
+    </div>
+    <div id="repuestos-lista" class="items-list hidden"></div>
+
+    <h2 class="section-lbl">Otros Insumos Taller <span class="lbl-subnote">(Lijas, waipes, solventes)</span></h2>
+    <div class="add-row3">
+      <input type="text" id="gasto-nombre" placeholder="Ej: Waipes, líquido frenos..."/>
+      <input type="number" id="gasto-costo" placeholder="$ Costo" style="max-width:100px;"/>
+      <button class="btn" id="btn-add-gasto"><i class="ti ti-plus"></i></button>
+    </div>
+    <div id="gastos-lista" class="items-list hidden"></div>
+
+    <h2 class="section-lbl">Observaciones Generales</h2>
+    <textarea id="observaciones" placeholder="Detalles del estado del carro al recibirlo..."></textarea>
+
+    <h2 class="section-lbl">Margen de Ganancia de Mano de Obra</h2>
+    <div class="slider-container">
+      <input type="range" id="margen" min="10" max="100" step="5" value="30"/>
+      <span class="slider-value" id="margen-val">30%</span>
+    </div>
+
+    <h2 class="section-lbl">Comprobante e IVA</h2>
+    <div class="radio-group">
+      <label class="radio-label"><input type="radio" name="doc-tipo" id="doc-nota" value="nota" checked/> Nota (Sin IVA)</label>
+      <label class="radio-label"><input type="radio" name="doc-tipo" id="doc-factura" value="factura"/> Factura (IVA 15%)</label>
+    </div>
+
+    <!-- Bloque de Resultados -->
+    <div class="result-box">
+      <div class="result-row"><span>Mano de Obra Base</span><span id="r-mano">$0.00</span></div>
+      <div class="result-row"><span>Margen Solicitado</span><span id="r-margen">$0.00</span></div>
+      <div class="result-row"><span>Repuestos (Cliente)</span><span id="r-rep-venta">$0.00</span></div>
+      <div class="result-row"><span>Insumos Varios</span><span id="r-gas">$0.00</span></div>
+      <div class="result-row hidden" id="r-iva-row"><span>IVA 15%</span><span id="r-iva">$0.00</span></div>
+      <div class="result-row total"><span>Total Presupuestado</span><span id="r-total">$0.00</span></div>
+      <div class="result-row ganancia"><span><i class="ti ti-trending-up"></i>Tu Ganancia Neta Estimada</span><span id="r-ganancia">$0.00</span></div>
+    </div>
+
+    <div class="btn-row" style="margin-top:20px; display:flex; gap:10px;">
+      <button class="btn green" id="btn-generar-recibo"><i class="ti ti-file-invoice"></i> Ver Recibo</button>
+      <button class="btn primary" id="btn-guardar-presupuesto"><i class="ti ti-device-floppy"></i> Guardar</button>
+      <button class="btn" id="btn-limpiar-cotizacion"><i class="ti ti-refresh"></i> Nuevo</button>
+    </div>
+  </div>
+
+  <!-- PESTAÑA: CONFIGURACIÓN Y CLIENTE -->
+  <div id="panel-cliente" class="panel">
+    <h2 class="section-lbl">Datos de Tu Taller</h2>
+    <div class="card" style="margin-bottom:15px;">
+      <div class="grid2">
+        <div><label class="field-lbl">Nombre Comercial</label><input type="text" id="t-nombre" class="taller-input" placeholder="Ej: Mecánica Automotriz Pro"/></div>
+        <div><label class="field-lbl">Tus Nombres</label><input type="text" id="t-mecanico" class="taller-input" placeholder="Tu Nombre"/></div>
+        <div><label class="field-lbl">Teléfono / WhatsApp</label><input type="text" id="t-telefono" class="taller-input" placeholder="Ej: 0999999999"/></div>
+        <div><label class="field-lbl">RUC / RIMPE (Opcional)</label><input type="text" id="t-ruc" class="taller-input" placeholder="17...001"/></div>
+      </div>
+    </div>
+    <h2 class="section-lbl">Datos del Cliente</h2>
+    <div class="card">
+      <div class="grid2">
+        <div><label class="field-lbl">Nombre del Cliente</label><input type="text" id="c-nombre" placeholder="Nombre completo"/></div>
+        <div><label class="field-lbl">Cédula / RUC</label><input type="text" id="c-cedula" placeholder="Identificación"/></div>
+        <div><label class="field-lbl">Teléfono</label><input type="text" id="c-telefono" placeholder="Celular"/></div>
+        <div><label class="field-lbl">Correo</label><input type="text" id="c-correo" placeholder="Email"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PESTAÑA: VALOR POR HORA -->
+  <div id="panel-hora" class="panel">
+    <div class="card" style="margin-bottom:15px; border-left: 4px solid #3b82f6;">
+      <p style="font-size:13px; color:#93c5fd;"><i class="ti ti-info-circle"></i> SBU Ecuador 2026: <strong>$482/mes</strong>. Tu sueldo objetivo base no debería ser menor a este valor.</p>
+    </div>
+    <div class="card">
+      <div class="grid2">
+        <div><label class="field-lbl">Arriendo Local ($)</label><input type="number" id="h-alquiler" class="calc-hora-input" value="150"/></div>
+        <div><label class="field-lbl">Servicios Básicos ($)</label><input type="number" id="h-servicios" class="calc-hora-input" value="40"/></div>
+        <div><label class="field-lbl">Depreciación Herramientas ($)</label><input type="number" id="h-herramientas" value="0" readonly/></div>
+        <div><label class="field-lbl">Sueldo Propio Deseado ($)</label><input type="number" id="h-sueldo" class="calc-hora-input" value="500"/></div>
+        <div><label class="field-lbl">Días laborados al mes</label><input type="number" id="h-dias" class="calc-hora-input" value="24"/></div>
+        <div><label class="field-lbl">Horas productivas al día</label><input type="number" id="h-hpd" class="calc-hora-input" value="6"/></div>
+      </div>
+    </div>
+    <div class="result-box">
+      <div class="result-row"><span>Horas Talleres Mensuales:</span><span id="h-total-horas">144</span></div>
+      <div class="result-row"><span>Gastos Fijos Operativos:</span><span id="h-gastos-total">$0.00</span></div>
+      <div class="result-row total"><span>Costo Mínimo por Hora:</span><span id="h-por-hora">$0.00</span></div>
+    </div>
+  </div>
+
+  <!-- PESTAÑA: HERRAMIENTAS -->
+  <div id="panel-herramientas" class="panel">
+    <h2 class="section-lbl">Inventario y Amortización</h2>
+    <div class="card" style="margin-bottom:15px;">
+      <div class="add-row">
+        <input type="text" id="her-nombre" placeholder="Herramienta / Equipo..."/>
+        <input type="number" id="her-costo" placeholder="$ Costo"/>
+        <select id="her-vida" style="max-width:110px;">
+          <option value="24">2 años</option>
+          <option value="60" selected>5 años</option>
+          <option value="120">10 años</option>
+        </select>
+        <button class="btn primary" id="btn-add-herramienta"><i class="ti ti-plus"></i></button>
+      </div>
+    </div>
+    <div id="herramientas-lista" class="items-list"></div>
+  </div>
+
+  <!-- PESTAÑA: HISTORIAL -->
+  <div id="panel-historial" class="panel">
+    <div class="stats">
+      <div class="stat"><div class="stat-lbl">Ordenes</div><div class="stat-val" id="hist-count">0</div></div>
+      <div class="stat"><div class="stat-lbl">Facturado</div><div class="stat-val" id="hist-facturado" style="color:var(--accent-gold);">$0.00</div></div>
+      <div class="stat"><div class="stat-lbl">Ganancia</div><div class="stat-val" id="hist-ganancia" style="color:var(--accent-green);">$0.00</div></div>
+    </div>
+    <div id="historial-lista"></div>
+  </div>
+
+  <!-- PESTAÑA: VISTA DE RECIBO -->
+  <div id="panel-recibo" class="panel">
+    <div style="display:flex; gap:10px; margin-bottom:15px;">
+      <button class="btn green" id="btn-imprimir-recibo"><i class="ti ti-printer"></i> Imprimir / PDF</button>
+      <button class="btn" id="btn-volver-recibo"><i class="ti ti-arrow-left"></i> Volver</button>
+    </div>
+    <div id="recibo-preview" style="background:#ffffff; color:#0f172a; padding:25px; border-radius:14px; font-size:13px;"></div>
+  </div>
+
+  <!-- PESTAÑA: MIS TRABAJOS (PLANTILLAS) -->
+  <div id="panel-mistrab" class="panel">
+    <h2 class="section-lbl">Crear Plantilla de Trabajo</h2>
+    <div class="card">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="text" id="mt-nombre" placeholder="Nombre de la operación (Ej: ABC de Frenos)"/>
+        <input type="number" id="mt-horas" placeholder="Horas base" step="0.5" style="max-width:150px;"/>
+        <button class="btn primary" id="btn-guardar-mi-trabajo" style="margin-top:10px;"><i class="ti ti-device-floppy"></i> Guardar Operación</button>
+      </div>
+    </div>
+    <h2 class="section-lbl">Tus Trabajos Almacenados</h2>
+    <div id="mt-lista"></div>
+  </div>
+
+</div>
+
+<!-- Carga del Control Lógico -->
+<script src="script.js"></script>
+</body>
+</html>
