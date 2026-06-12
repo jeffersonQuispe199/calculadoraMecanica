@@ -2,24 +2,24 @@ const AppMecanico = {
   cotizacion: { repuestos: [], gastos: [], marca: 'Chevrolet' },
 
   init() {
-    // Inicializar fecha actual de forma automática
     document.getElementById('fecha-servicio').value = new Date().toISOString().split('T')[0];
     this.cargarConfiguraciones();
     this.vincularEventos();
     this.renderHerramientas();
     this.renderMisTrabajos();
     this.renderHistorial();
-    this.activarEfecto3D();
+    this.inicializarTema();
+    this.switchTab('cotizar', document.querySelector('[data-tab="cotizar"]'));
   },
 
   vincularEventos() {
-    // Control de Navegación por Pestañas
     document.getElementById('app-tabs').addEventListener('click', (e) => {
       const tab = e.target.closest('.tab');
       if(tab) this.switchTab(tab.dataset.tab, tab);
     });
 
-    // Filtros Rápidos de Marcas
+    document.getElementById('btn-theme').addEventListener('click', () => this.toggleTema());
+
     document.getElementById('marcas-selector').addEventListener('click', (e) => {
       const pill = e.target.closest('.marca-pill');
       if(pill) {
@@ -29,16 +29,13 @@ const AppMecanico = {
       }
     });
 
-    // Eventos de cambios matemáticos en tiempo real
     document.getElementById('horas').addEventListener('input', () => this.calcular());
     document.getElementById('margen').addEventListener('input', () => this.calcular());
     document.getElementById('doc-nota').addEventListener('change', () => this.calcular());
     document.getElementById('doc-factura').addEventListener('change', () => this.calcular());
     
     document.querySelectorAll('.calc-hora-input').forEach(i => i.addEventListener('input', () => this.calcHora()));
-    document.querySelectorAll('.taller-input').forEach(i => i.addEventListener('input', () => this.guardarConfiguraciones()));
 
-    // Botones de acción directos
     document.getElementById('btn-add-repuesto').addEventListener('click', () => this.addRepuesto());
     document.getElementById('btn-add-gasto').addEventListener('click', () => this.addGasto());
     document.getElementById('btn-add-herramienta').addEventListener('click', () => this.addHerramienta());
@@ -50,6 +47,10 @@ const AppMecanico = {
     document.getElementById('btn-ir-mistrab').addEventListener('click', () => this.switchTab('mistrab'));
     document.getElementById('btn-limpiar-cotizacion').addEventListener('click', () => this.limpiarCotizacion());
 
+    ['t-nombre', 't-mecanico', 't-telefono', 't-ruc'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => this.guardarConfiguraciones());
+    });
+
     document.getElementById('tipo-trabajo').addEventListener('change', (e) => {
       if(e.target.value.startsWith('custom_')) {
         this.cargarOperacionCustom(parseInt(e.target.value.split('_')[1]));
@@ -58,24 +59,45 @@ const AppMecanico = {
   },
 
   switchTab(id, el) {
+    // Apagar todos los paneles internos y externos
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    if(el) el.classList.add('active');
-    document.getElementById(`panel-${id}`).classList.add('active');
+    document.getElementById('panel-recibo').classList.remove('active');
+    document.getElementById('main-app').classList.remove('hidden');
+
+    if (id === 'recibo') {
+      // Si vamos al recibo, ocultamos la app principal
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('panel-recibo').classList.add('active');
+    } else {
+      const tabElement = el || document.querySelector(`[data-tab="${id}"]`);
+      if(tabElement) tabElement.classList.add('active');
+      
+      const panelElement = document.getElementById(`panel-${id}`);
+      if(panelElement) panelElement.classList.add('active');
+    }
   },
 
-  /* --- DINÁMICA DE MOVIMIENTO INTERACTIVO 3D --- */
-  activarEfecto3D() {
-    const appContainer = document.getElementById('main-app');
-    document.body.addEventListener('mousemove', (e) => {
-      if(window.innerWidth < 768) return; // Desactivado en celulares para mejorar rendimiento táctil
-      const x = (window.innerWidth / 2 - e.clientX) / 45;
-      const y = (window.innerHeight / 2 - e.clientY) / 45;
-      appContainer.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
-    });
+  inicializarTema() {
+    const temaGuardado = localStorage.getItem('mec_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', temaGuardado);
+    this.actualizarIconoTema(temaGuardado);
   },
 
-  /* --- CÁLCULOS MATEMÁTICOS DE COSTOS OPERATIVOS --- */
+  toggleTema() {
+    const temaActual = document.documentElement.getAttribute('data-theme');
+    const nuevoTema = temaActual === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', nuevoTema);
+    localStorage.setItem('mec_theme', nuevoTema);
+    this.actualizarIconoTema(nuevoTema);
+  },
+
+  actualizarIconoTema(tema) {
+    const icono = document.querySelector('#btn-theme i');
+    if (!icono) return;
+    icono.className = tema === 'light' ? 'ti ti-moon' : 'ti ti-sun';
+  },
+
   calcHora() {
     const alq = parseFloat(document.getElementById('h-alquiler').value)||0;
     const ser = parseFloat(document.getElementById('h-servicios').value)||0;
@@ -111,7 +133,7 @@ const AppMecanico = {
     let iva = 0;
 
     if(document.getElementById('doc-factura').checked) {
-      iva = subtotal * 0.15; // IVA 15% Ecuador 2026
+      iva = subtotal * 0.15;
       document.getElementById('r-iva-row').classList.remove('hidden');
     } else {
       document.getElementById('r-iva-row').classList.add('hidden');
@@ -129,7 +151,6 @@ const AppMecanico = {
     document.getElementById('r-ganancia').innerText = `$${gananciaNeta.toFixed(2)}`;
   },
 
-  /* --- CONTROL DE INVENTARIO Y ENTRADAS (MATRICES INTERNAS) --- */
   addRepuesto() {
     const n = document.getElementById('rep-nombre').value.trim();
     const c = parseFloat(document.getElementById('rep-costo').value)||0;
@@ -190,7 +211,6 @@ const AppMecanico = {
     this.calcular();
   },
 
-  /* --- AMORTIZACIÓN MENSUAL DE MAQUINARIAS --- */
   addHerramienta() {
     const n = document.getElementById('her-nombre').value.trim();
     const c = parseFloat(document.getElementById('her-costo').value)||0;
@@ -215,22 +235,23 @@ const AppMecanico = {
     const h = JSON.parse(localStorage.getItem('mec_her'))||[];
     let depTotal = 0;
     const list = document.getElementById('herramientas-lista');
-    list.innerHTML = h.map(x => {
-      const dep = x.costo / x.meses;
-      depTotal += dep;
-      return `
-        <div class="item-row">
-          <span class="item-name">${x.nombre} <span class="item-sub">($${x.costo})</span></span>
-          <span class="item-amt" style="color:#f59e0b">$${dep.toFixed(2)}/mes</span>
-          <button class="btn danger" onclick="AppMecanico.removeHerramienta(${x.id})"><i class="ti ti-trash"></i></button>
-        </div>
-      `;
-    }).join('');
+    if(list) {
+      list.innerHTML = h.map(x => {
+        const dep = x.costo / x.meses;
+        depTotal += dep;
+        return `
+          <div class="item-row">
+            <span class="item-name">${x.nombre} <span class="item-sub">($${x.costo})</span></span>
+            <span class="item-amt" style="color:#f59e0b">$${dep.toFixed(2)}/mes</span>
+            <button class="btn danger" onclick="AppMecanico.removeHerramienta(${x.id})"><i class="ti ti-trash"></i></button>
+          </div>
+        `;
+      }).join('');
+    }
     document.getElementById('h-herramientas').value = depTotal.toFixed(2);
     this.calcHora();
   },
 
-  /* --- OPERACIONES PERSONALIZADAS (PLANTILLAS) --- */
   guardarMiTrabajo() {
     const n = document.getElementById('mt-nombre').value.trim();
     const h = parseFloat(document.getElementById('mt-horas').value)||1;
@@ -252,13 +273,17 @@ const AppMecanico = {
 
   renderMisTrabajos() {
     const t = JSON.parse(localStorage.getItem('mec_ops'))||[];
-    document.getElementById('optgroup-custom').innerHTML = t.map((x,i) => `<option value="custom_${i}">⭐ ${x.nombre} (${x.horas}h)</option>`).join('');
-    document.getElementById('mt-lista').innerHTML = t.map((x,i) => `
-      <div class="item-row">
-        <span class="item-name"><strong>${x.nombre}</strong> <span class="item-sub">(${x.horas} Horas)</span></span>
-        <button class="btn danger" onclick="AppMecanico.removeMiTrabajo(${i})"><i class="ti ti-trash"></i></button>
-      </div>
-    `).join('');
+    const selectOpt = document.getElementById('optgroup-custom');
+    const listMt = document.getElementById('mt-lista');
+    if(selectOpt) selectOpt.innerHTML = t.map((x,i) => `<option value="custom_${i}">⭐ ${x.nombre} (${x.horas}h)</option>`).join('');
+    if(listMt) {
+      listMt.innerHTML = t.map((x,i) => `
+        <div class="item-row">
+          <span class="item-name"><strong>${x.nombre}</strong> <span class="item-sub">(${x.horas} Horas)</span></span>
+          <button class="btn danger" onclick="AppMecanico.removeMiTrabajo(${i})"><i class="ti ti-trash"></i></button>
+        </div>
+      `).join('');
+    }
   },
 
   cargarOperacionCustom(i) {
@@ -267,7 +292,6 @@ const AppMecanico = {
     this.calcular();
   },
 
-  /* --- BITÁCORA E HISTORIAL GLOBAL --- */
   guardarPresupuesto() {
     const total = parseFloat(document.getElementById('r-total').innerText.replace('$', ''))||0;
     const gan = parseFloat(document.getElementById('r-ganancia').innerText.replace('$', ''))||0;
@@ -289,7 +313,7 @@ const AppMecanico = {
 
   renderHistorial() {
     const h = JSON.parse(localStorage.getItem('mec_hist'))||[];
-    document.getElementById('hist-count').innerText = h.length;
+    document.querySelectorAll('#hist-count').forEach(el => el.innerText = h.length);
     document.getElementById('hist-facturado').innerText = `$${h.reduce((s,x)=>s+x.total,0).toFixed(2)}`;
     document.getElementById('hist-ganancia').innerText = `$${h.reduce((s,x)=>s+x.ganancia,0).toFixed(2)}`;
 
@@ -301,48 +325,55 @@ const AppMecanico = {
     `).join('');
   },
 
-  /* --- GENERACIÓN ESTRUCTURA IMPRESIÓN PROFORMA --- */
   renderRecibo() {
     const tN = document.getElementById('t-nombre').value || 'Mi Taller Automotriz';
     const tM = document.getElementById('t-mecanico').value || 'Técnico Especialista';
     const cN = document.getElementById('c-nombre').value || 'Cliente Registrado';
     const mod = document.getElementById('vehiculo-modelo').value || 'S/M';
+    const obs = document.getElementById('observaciones').value.trim();
     
     let html = `
-      <div style="border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:15px; display:flex; justify-content:between;">
+      <div style="border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:15px; display:flex; justify-content:space-between; color:#000000;">
         <div>
-          <h2 style="font-size:20px; text-transform:uppercase;">${tN}</h2>
-          <p>Responsable: ${tM} | Telf: ${document.getElementById('t-telefono').value}</p>
+          <h2 style="font-size:20px; text-transform:uppercase; color:#0f172a; margin:0;">${tN}</h2>
+          <p style="color:#475569; margin:4px 0 0 0;">Responsable: ${tM} | Telf: ${document.getElementById('t-telefono').value}</p>
+          <p style="color:#475569; margin:2px 0 0 0;">RUC: ${document.getElementById('t-ruc').value}</p>
         </div>
-        <div style="text-align:right;">
-          <h3>ORDEN DE SERVICIO</h3>
-          <p>Fecha: ${document.getElementById('fecha-servicio').value}</p>
+        <div style="text-align:right; color:#0f172a;">
+          <h3 style="margin:0; font-size:16px;">ORDEN DE SERVICIO</h3>
+          <p style="color:#475569; margin:4px 0 0 0;">Fecha: ${document.getElementById('fecha-servicio').value}</p>
         </div>
       </div>
-      <p><strong>Cliente:</strong> ${cN} | <strong>Cédula/RUC:</strong> ${document.getElementById('c-cedula').value}</p>
-      <p><strong>Vehículo:</strong> ${this.cotizacion.marca} ${mod}</p>
-      
-      <table style="width:100%; margin-top:15px; border-collapse:collapse; font-size:12px;">
+      <p style="color:#0f172a; margin:5px 0;"><strong>Cliente:</strong> ${cN} | <strong>Cédula/RUC:</strong> ${document.getElementById('c-cedula').value}</p>
+      <p style="color:#0f172a; margin:5px 0;"><strong>Vehículo:</strong> ${this.cotizacion.marca} ${mod}</p>
+    `;
+
+    if(obs) {
+      html += `<p style="color:#0f172a; margin:8px 0; padding:8px; background:#f8fafc; border-left:3px solid #cbd5e1;"><strong>Diagnóstico / Observaciones:</strong> ${obs}</p>`;
+    }
+
+    html += `
+      <table style="width:100%; margin-top:15px; border-collapse:collapse; font-size:12px; color:#0f172a;">
         <thead>
-          <tr style="background:#f2f2f2;"><th style="padding:6px; text-align:left;">Detalle</th><th style="padding:6px; text-align:right;">Total</th></tr>
+          <tr style="background:#f2f2f2;"><th style="padding:6px; text-align:left; border:1px solid #cbd5e1;">Detalle</th><th style="padding:6px; text-align:right; border:1px solid #cbd5e1;">Total</th></tr>
         </thead>
         <tbody>
-          <tr><td style="padding:6px;">Mano de Obra Certificada</td><td style="padding:6px; text-align:right;">${document.getElementById('r-mano').innerText}</td></tr>
-          <tr><td style="padding:6px;">Ajuste operabilidad e imprevistos</td><td style="padding:6px; text-align:right;">${document.getElementById('r-margen').innerText}</td></tr>
+          <tr><td style="padding:6px; border:1px solid #cbd5e1;">Mano de Obra Certificada</td><td style="padding:6px; text-align:right; border:1px solid #cbd5e1;">${document.getElementById('r-mano').innerText}</td></tr>
+          <tr><td style="padding:6px; border:1px solid #cbd5e1;">Ajuste operabilidad e imprevistos</td><td style="padding:6px; text-align:right; border:1px solid #cbd5e1;">${document.getElementById('r-margen').innerText}</td></tr>
     `;
 
     this.cotizacion.repuestos.forEach(r => {
-      html += `<tr><td style="padding:6px;">${r.nombre} (Repuesto)</td><td style="padding:6px; text-align:right;">$${r.venta.toFixed(2)}</td></tr>`;
+      html += `<tr><td style="padding:6px; border:1px solid #cbd5e1;">${r.nombre} (Repuesto)</td><td style="padding:6px; text-align:right; border:1px solid #cbd5e1;">$${r.venta.toFixed(2)}</td></tr>`;
     });
     this.cotizacion.gastos.forEach(g => {
-      html += `<tr><td style="padding:6px;">${g.nombre} (Insumo técnico)</td><td style="padding:6px; text-align:right;">$${g.costo.toFixed(2)}</td></tr>`;
+      html += `<tr><td style="padding:6px; border:1px solid #cbd5e1;">${g.nombre} (Insumo técnico)</td><td style="padding:6px; text-align:right; border:1px solid #cbd5e1;">$${g.costo.toFixed(2)}</td></tr>`;
     });
 
     html += `
         </tbody>
       </table>
-      <div style="margin-top:15px; border-top:1px solid #000; padding-top:10px; text-align:right; font-size:14px;">
-        <p><strong>Total Neto a Pagar: ${document.getElementById('r-total').innerText}</strong></p>
+      <div style="margin-top:15px; border-top:2px solid #000; padding-top:10px; text-align:right; font-size:14px; color:#0f172a;">
+        <p style="margin:0;"><strong>Total Neto a Pagar: ${document.getElementById('r-total').innerText}</strong></p>
       </div>
     `;
     document.getElementById('recibo-preview').innerHTML = html;
@@ -376,12 +407,11 @@ const AppMecanico = {
   cargarDatosTaller() {
     const c = JSON.parse(localStorage.getItem('mec_conf'));
     if(!c) return;
-    document.getElementById('t-nombre').value = c.n||'';
-    document.getElementById('t-mecanico').value = c.m||'';
-    document.getElementById('t-telefono').value = c.t||'';
-    document.getElementById('t-ruc').value = c.r||'';
+    document.getElementById('t-nombre').value = c.n||'' ;
+    document.getElementById('t-mecanico').value = c.m||'' ;
+    document.getElementById('t-telefono').value = c.t||'' ;
+    document.getElementById('t-ruc').value = c.r||'' ;
   }
 };
 
-// Disparador del ciclo de vida
 document.addEventListener('DOMContentLoaded', () => AppMecanico.init());
